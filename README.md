@@ -71,7 +71,7 @@ export component AppWindow inherits Window {
 
 ## Build the interactive documentation as WASM
 ```
-wasm-pack build --release --target web --out-dir docs/pkg
+wasm-pack build --profile release-wasm --target web --out-dir docs/pkg
 ```
 
 ## Development
