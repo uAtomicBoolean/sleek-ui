@@ -45,11 +45,3 @@ opt-level = "s"
 lto = false
 strip = false
 panic = "unwind"
-
-[package.metadata.wasm-pack.profile.custom]
-wasm-opt = [
-	"-O1",
-	"--enable-mutable-globals",
-	"--enable-bulk-memory",
-	"--enable-nontrapping-float-to-int",
-]
