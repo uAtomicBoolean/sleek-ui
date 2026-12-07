@@ -16,7 +16,8 @@ export component UInputNumber inherits Rectangle {
         self.accepted()
     }
     accessible-action-set-value(value) => {
-        input.text = value.to-float();
+        root.value = root.clamp-value(value.to-float());
+        input.text = root.value;
     }
     accessible-action-decrement => {
         btn-decrease.clicked();
@@ -42,13 +43,17 @@ export component UInputNumber inherits Rectangle {
     preferred-width: 150px;
     clip: true;
     init => {
-        if enable-min-max {
-            if value < min-value {
-                value = min-value;
-            } else if value > max-value {
-                value = max-value;
-            }
+        value = clamp-value(value);
+    }
+    changed value => {
+        input.text = root.value;
+    }
+
+    function clamp-value(new-value: float) -> float {
+        if root.enable-min-max {
+            return clamp(new-value, root.min-value, root.max-value);
         }
+        new-value
     }
 
     HorizontalLayout {
@@ -83,14 +88,7 @@ export component UInputNumber inherits Rectangle {
                         }
                     }
                     edited => {
-                        root.value = self.text.to-float();
-                        if root.enable-min-max {
-                            if root.value <= root.min-value {
-                                root.value = root.min-value;
-                            } else if root.value >= root.max-value {
-                                root.value = root.max-value;
-                            }
-                        }
+                        root.value = root.clamp-value(self.text.to-float());
                         self.text = root.value;
                     }
                     key-pressed(event) => {
