@@ -1,0 +1,218 @@
+name: Release
+run-name: Release ${{ github.ref_name }}
+
+on:
+    push:
+        tags:
+            - "[0-9]+.[0-9]+.[0-9]+"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: release
+    cancel-in-progress: false
+
+jobs:
+    prepare:
+        name: Check the release
+        runs-on: ubuntu-latest
+        outputs:
+            version: ${{ steps.version.outputs.version }}
+            commit: ${{ steps.commit.outputs.sha }}
+            min-slint: ${{ steps.min-slint.outputs.version }}
+        steps:
+            # The full history and the tags are needed to find the previous release.
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Read the version from the tag
+              id: version
+              run: |
+                  if ! [[ "$GITHUB_REF_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+                      echo "::error::The tag '$GITHUB_REF_NAME' is not a version such as 2.0.2."
+                      exit 1
+                  fi
+                  echo "version=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+
+            - name: Check that the tag points to the last commit of main
+              id: commit
+              run: |
+                  tag_sha="$(git rev-parse HEAD)"
+                  main_sha="$(git ls-remote origin refs/heads/main | cut -f1)"
+                  if [ "$main_sha" != "$tag_sha" ]; then
+                      echo "::error::The tag points to $tag_sha but main is at $main_sha. Push main, then tag its last commit."
+                      exit 1
+                  fi
+                  echo "sha=$tag_sha" >> "$GITHUB_OUTPUT"
+
+            - name: Check that the RELEASE_TOKEN secret is set
+              env:
+                  RELEASE_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+              run: |
+                  if [ -z "$RELEASE_TOKEN" ]; then
+                      echo "::error::The RELEASE_TOKEN secret is missing: it is needed to push the version update to the protected main branch."
+                      exit 1
+                  fi
+
+            - name: Read the minimum Slint version
+              id: min-slint
+              run: echo "version=$(bash .github/scripts/min-slint-version.sh)" >> "$GITHUB_OUTPUT"
+
+            - name: Write the release notes to the summary
+              env:
+                  MIN_SLINT: ${{ steps.min-slint.outputs.version }}
+              run: bash .github/scripts/release-notes.sh "$MIN_SLINT" >> "$GITHUB_STEP_SUMMARY"
+
+    check-min-slint:
+        name: Check the build with Slint ${{ needs.prepare.outputs.min-slint }}
+        needs: prepare
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Pin Slint to its minimum version
+              env:
+                  MIN_SLINT: ${{ needs.prepare.outputs.min-slint }}
+              run: |
+                  sed -i -E "s/^(slint(-build)? = (\{ version = )?)\"[^\"]*\"/\1\"=${MIN_SLINT}\"/" Cargo.toml
+                  grep -E '^slint(-build)? = ' Cargo.toml
+
+            - name: Install Rust
+              uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: wasm32-unknown-unknown
+
+            - name: Rust cache
+              uses: Swatinem/rust-cache@v2
+
+            # The build script compiles the whole documentation, and so every widget of the library.
+            - name: Compile with the minimum Slint version
+              run: cargo check --lib --target wasm32-unknown-unknown
+
+    build-docs:
+        name: Build the documentation
+        needs: prepare
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Set the version
+              env:
+                  VERSION: ${{ needs.prepare.outputs.version }}
+              run: bash .github/scripts/set-version.sh "$VERSION"
+
+            - name: Install Rust
+              uses: dtolnay/rust-toolchain@stable
+              with:
+                  targets: wasm32-unknown-unknown
+
+            - name: Rust cache
+              uses: Swatinem/rust-cache@v2
+
+            - name: Install wasm-pack
+              uses: taiki-e/install-action@v2
+              with:
+                  tool: wasm-pack
+
+            - name: Build WASM
+              run: wasm-pack build --release --target web --out-dir docs/pkg
+
+            - name: Setup Pages
+              uses: actions/configure-pages@v6
+
+            - name: Upload the documentation
+              uses: actions/upload-pages-artifact@v5
+              with:
+                  path: docs/
+
+    update-main:
+        name: Update the version on main
+        needs: [prepare, check-min-slint, build-docs]
+        runs-on: ubuntu-latest
+        steps:
+            # main is protected: the push needs a token of an admin of the repository.
+            - name: Checkout main
+              uses: actions/checkout@v7
+              with:
+                  ref: main
+                  token: ${{ secrets.RELEASE_TOKEN }}
+
+            - name: Check that main has not moved since the tag
+              env:
+                  TAG_SHA: ${{ needs.prepare.outputs.commit }}
+              run: |
+                  if [ "$(git rev-parse HEAD)" != "$TAG_SHA" ]; then
+                      echo "::error::main has moved since the tag was pushed."
+                      exit 1
+                  fi
+
+            - name: Set the version
+              env:
+                  VERSION: ${{ needs.prepare.outputs.version }}
+              run: bash .github/scripts/set-version.sh "$VERSION"
+
+            - name: Commit and push
+              env:
+                  VERSION: ${{ needs.prepare.outputs.version }}
+              run: |
+                  if git diff --quiet; then
+                      echo "The version is already ${VERSION} on main, nothing to push."
+                      exit 0
+                  fi
+                  git config user.name "github-actions[bot]"
+                  git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+                  git commit -am "chore: bump version to ${VERSION}"
+                  git push origin HEAD:main
+
+    deploy-docs:
+        name: Deploy the documentation
+        needs: [build-docs, update-main]
+        runs-on: ubuntu-latest
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - name: Deploy to GitHub Pages
+              id: deployment
+              uses: actions/deploy-pages@v5
+
+    release:
+        name: Publish the release
+        needs: [prepare, deploy-docs]
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        env:
+            VERSION: ${{ needs.prepare.outputs.version }}
+            MIN_SLINT: ${{ needs.prepare.outputs.min-slint }}
+        steps:
+            # The full history and the tags are needed to find the previous release.
+            - name: Checkout
+              uses: actions/checkout@v7
+              with:
+                  fetch-depth: 0
+
+            - name: Write the release notes
+              run: bash .github/scripts/release-notes.sh "$MIN_SLINT" > "$RUNNER_TEMP/release-notes.md"
+
+            - name: Zip the library
+              working-directory: ui
+              run: zip -r "$RUNNER_TEMP/sleek-ui-v${VERSION}.zip" sleek-ui
+
+            - name: Publish the release
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+              run: |
+                  gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/sleek-ui-v${VERSION}.zip" \
+                      --verify-tag \
+                      --title "sleek-ui v${VERSION}" \
+                      --notes-file "$RUNNER_TEMP/release-notes.md"
