@@ -20,8 +20,8 @@ export component USelect inherits UInteractiveBase {
     // Regular properties
     in-out property <int> current-index: -1;
     in-out property <[UOptionData]> options;
-    out property <string> selected-text;
-    out property <string> selected-value;
+    out property <string> selected-text: current-index >= 0 && current-index < options.length ? options[current-index].text : "";
+    out property <string> selected-value: current-index >= 0 && current-index < options.length ? options[current-index].value : "";
     in-out property <int> max-visible-options: 5;
     in-out property <bool> display-all-options: false;
     private property <length> option-height: 29px;
@@ -47,7 +47,7 @@ export component USelect inherits UInteractiveBase {
         padding-right: 5px;
 
         text-obj := UText {
-            text: current-index != -1 ? options[current-index].text : "";
+            text: root.selected-text;
             overflow: elide;
             font-size: UAppTheme.font-size-base;
         }
@@ -88,7 +88,7 @@ export component USelect inherits UInteractiveBase {
                     // List item accessibility
                     accessible-role: list-item;
                     accessible-item-selectable: true;
-                    accessible-item-selected: options[current-index].value == option.value;
+                    accessible-item-selected: index == root.current-index;
                     accessible-value: option.text;
                     accessible-action-default => {
                         self.clicked();
@@ -97,8 +97,6 @@ export component USelect inherits UInteractiveBase {
                     enabled: option.enabled;
                     clicked => {
                         current-index = index;
-                        selected-text = option.text;
-                        selected-value = option.value;
                         selected-changed(index);
                         popup.close();
                     }
@@ -127,7 +125,7 @@ export component USelect inherits UInteractiveBase {
                     }
 
                     states [
-                        selected-focus when options[current-index].value == option.value && option.enabled && self.has-tab-focus: {
+                        selected-focus when index == root.current-index && option.enabled && self.has-tab-focus: {
                             background: UAppTheme.primary.base.with-alpha(0.2);
                             border-width: UAppTheme.focus-border-width;
                             border-color: UAppTheme.focus-color;
@@ -136,7 +134,7 @@ export component USelect inherits UInteractiveBase {
                             border-width: UAppTheme.focus-border-width;
                             border-color: UAppTheme.focus-color;
                         }
-                        selected when options[current-index].value == option.value && option.enabled: {
+                        selected when index == root.current-index && option.enabled: {
                             background: UAppTheme.primary.base.with-alpha(0.2);
                         }
                         hover when self.has-hover && option.enabled: {
