@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.0.2](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.0.2) - 2026-12-09
+
+**Minimum compatible Slint version: 1.19.0**
+
+### Fixes
+- Programmatically changing `USelect.current-index` now correctly updates the `selected-value/text` properties. (#124)
+
 ## [2.0.1](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.0.1) - 2026-12-07
 
 **Minimum compatible Slint version: 1.19.0**
