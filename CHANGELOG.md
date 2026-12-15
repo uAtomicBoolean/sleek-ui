@@ -2,11 +2,20 @@
 
 All notable changes to this project are documented in this file.
 
+## [2.0.2](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.1.0) - 2026-12-15
+
+**Minimum compatible Slint version: 1.19.0**
+
+### Added
+
+- Add a new `UVolumeLevel` widget. (240841cacd94bcd0306539c2399088ee3a188e7a)
+
 ## [2.0.2](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.0.2) - 2026-12-09
 
 **Minimum compatible Slint version: 1.19.0**
 
 ### Fixes
+
 - Programmatically changing `USelect.current-index` now correctly updates the `selected-value/text` properties. (#124)
 
 ## [2.0.1](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.0.1) - 2026-12-07
@@ -14,6 +23,7 @@ All notable changes to this project are documented in this file.
 **Minimum compatible Slint version: 1.19.0**
 
 ### Fixes
+
 - External updates to value are not reflected in `UInputNumber`. (#121)
 
 ## [2.0.0](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.0.0) - 2026-11-28
@@ -25,6 +35,7 @@ All notable changes to this project are documented in this file.
 > A breaking change is signaled with the ⚠ icon.
 
 ### Features
+
 - Add accessibility properties to the `UTabs` widget. (c68c8c9b054632c45b007797f9b22914da7477a7)
 - A `UTabData` struct representing a tab has been added. (#96)
 - ⚠ Icons can now be used in `UTabs` tabs, with `tabs` being a list of `UTabData` instead of `string` now. (#96)
@@ -42,6 +53,7 @@ All notable changes to this project are documented in this file.
 - The `UTabs.tabs-alignment` property now uses Slint's `LayoutAlignment` enum, which adds the `center`, `end`, `space-between`, `space-around` and `space-evenly` alignments. (#97)
 
 ### Refactors
+
 - ⚠ Rename the `ButtonInterface` widget to `UInteractiveBase`. (#110)
   - This new name better fits what the widget does, and follows the naming convention of the library with the `U` prefix.
 - Deprecate the `set-focus()` and `release-focus()` functions on `UInteractiveBase`. (#113)
@@ -67,6 +79,7 @@ All notable changes to this project are documented in this file.
   - They must now be imported from `@sleek-ui/common.slint`.
 
 ### Fixes
+
 - Fix the `UButton` and `UIconButton` themes in danger mode, loading mode, or both. (#104)
 - Fix the `UTooltip`'s text not being displayed. (75b03df19c87b2b5bfa604b761eef436135d96f1)
 - Improve accessibility and add missing `@tr()` in multiple widgets. (e82ff85b9d2ec610f31dd043c54412b3265311ef)
@@ -77,6 +90,7 @@ All notable changes to this project are documented in this file.
 - Fix window not resizable when using `ULineProgress` due to a fixed size. (#119)
 
 ### Documentation
+
 - The `UScrollView` page has been moved into a new `Views` menu group. (ff95c9dc31263ba6dab4deb77ca2655c2ac51c70)
 - Explain how the keyboard navigation works in `UScrollView`. (#98)
 - Warn that the `UOptionData.enabled` attribute doesn't have any effect in the `URadioButton` widget. (#101)
