@@ -223,6 +223,12 @@ export component Sidebar inherits Rectangle {
 
                         UMenuLink {
                             parent-child-opened <=> parent.child-opened;
+                            id: "volume-meter";
+                            name: "Volume meter";
+                        }
+
+                        UMenuLink {
+                            parent-child-opened <=> parent.child-opened;
                             id: "tag";
                             name: "Tag";
                         }

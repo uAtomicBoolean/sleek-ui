@@ -1,0 +1,81 @@
+import { UAppTheme } from "../app-theme.slint";
+
+
+export component UVolumeMeter inherits Rectangle {
+    // Accessibility properties
+    accessible-role: progress-indicator;
+    accessible-value: level / 1%;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-orientation: orientation;
+    // Regular properties
+    in-out property <percent> level: 0%;
+    in property <Orientation> orientation: horizontal;
+    in-out property <brush> success-color: UAppTheme.success.base;
+    in-out property <brush> warning-color: UAppTheme.warning.base;
+    in-out property <brush> danger-color: UAppTheme.danger.base;
+    in-out property <brush> track-color: UAppTheme.color-fill-secondary;
+    // The color painted between the segments, which should match the widget's background.
+    in-out property <brush> segment-gap-color: UAppTheme.bg-container;
+    in property <percent> warning-threshold: 62%;
+    in property <percent> danger-threshold: 82%;
+    in property <length> default-size: 6px;
+    in property <length> default-radius: UAppTheme.radius-round;
+    in property <length> segment-length: 6px;
+    in property <length> segment-gap: 2px;
+    private property <bool> is-horizontal: orientation == Orientation.horizontal;
+    // The thresholds are clamped so that the colors of the gradient always stay in order.
+    private property <percent> clamped-warning-threshold: clamp(warning-threshold, 0%, 100%);
+    private property <percent> clamped-danger-threshold: clamp(danger-threshold, clamped-warning-threshold, 100%);
+    // The gradient always covers the whole track so that a given position keeps its color
+    // whatever the level is, as on an audio VU meter.
+    private property <brush> level-gradient: @linear-gradient(is-horizontal ? 90deg : 0deg, root.success-color 0%, root.success-color root.clamped-warning-threshold, root.warning-color root.clamped-warning-threshold, root.warning-color root.clamped-danger-threshold, root.danger-color root.clamped-danger-threshold, root.danger-color 100%);
+    // The number of segments that fit in the track, computed in pixels to get a float.
+    private property <float> segment-pitch: (segment-length + segment-gap) / 1px;
+    private property <int> segment-count: segment-gap <= 0px || segment-pitch <= 0 ? 0 : floor((is-horizontal ? root.width : root.height) / segment-pitch / 1px);
+    // Only minimum and preferred sizes are used so that the meter fills its parent along its
+    // orientation and never sets a maximum size, which would prevent the window from being resized.
+    min-width: is-horizontal ? 0px : default-size;
+    min-height: is-horizontal ? default-size : 0px;
+    preferred-width: is-horizontal ? 0px : default-size;
+    preferred-height: is-horizontal ? default-size : 0px;
+    horizontal-stretch: is-horizontal ? 1 : 0;
+    vertical-stretch: is-horizontal ? 0 : 1;
+
+    bar := Rectangle {
+        width: root.is-horizontal ? parent.width : root.default-size;
+        height: root.is-horizontal ? root.default-size : parent.height;
+        background: root.track-color;
+        border-radius: root.default-radius;
+        clip: true;
+
+        // The reached level, clipped so that the gradient below is only shown up to it.
+        Rectangle {
+            x: 0;
+            y: root.is-horizontal ? 0 : parent.height - self.height;
+            width: root.is-horizontal ? clamp(root.level, 0%, 100%) : 100%;
+            height: root.is-horizontal ? 100% : clamp(root.level, 0%, 100%);
+            clip: true;
+
+            Rectangle {
+                // Spans the whole track, hence the parent clipping above.
+                x: 0;
+                y: root.is-horizontal ? 0 : parent.height - self.height;
+                width: root.is-horizontal ? bar.width : parent.width;
+                height: root.is-horizontal ? parent.height : bar.height;
+                background: root.level-gradient;
+            }
+        }
+
+        // The gaps are painted above the level with the surrounding background color,
+        // which is what makes the track look segmented.
+        for i in root.segment-count: Rectangle {
+            x: root.is-horizontal ? i * (root.segment-length + root.segment-gap) + root.segment-length : 0;
+            // A vertical meter is segmented from the bottom so that the level ascends from it.
+            y: root.is-horizontal ? 0 : bar.height - (i * (root.segment-length + root.segment-gap) + root.segment-length + root.segment-gap);
+            width: root.is-horizontal ? root.segment-gap : bar.width;
+            height: root.is-horizontal ? bar.height : root.segment-gap;
+            background: root.segment-gap-color;
+        }
+    }
+}

@@ -3,4 +3,6 @@ export global AppLogic {
     in-out property <float> scale-factor: 100;
     pure callback is-wasm() -> bool;
     pure callback update-scale-factor(scale-factor: float);
+	// Used by the UVolumeMeter doc page.
+    in-out property <percent> volume-level: 0%;
 }
