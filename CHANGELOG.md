@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented in this file.
 
-## [2.0.2](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.1.0) - 2026-12-15
+## [2.1.0](https://github.com/uAtomicBoolean/sleek-ui/releases/tag/2.1.0) - 2026-12-15
 
 **Minimum compatible Slint version: 1.19.0**
 
